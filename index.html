@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dev Article Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<!-- Alt + 96 == ` -->
+
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="#">📚 Dev Article Hub</a>
+                <div class="collapse navbar-collapse">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item"><a class="nav-link active" href="#">หน้าแรก</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">บทความทั้งหมด</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <!-- พื้นที่เนื้อหาทั้งหมด -->
+    <div class="container my-5">
+        <div class="row g-4">
+
+            <!-- ฝั่งซ้าย (Main) -->
+            <main class="col-md-8">
+                <h4 class="fw-bold mb-4">บทความล่าสุด</h4>
+
+                <!-- กล่องเปล่าที่รอรับบทความจาก JavaScript -->
+                <div id="articleContainer" class="row g-3">
+                    <div class="text-center text-muted">กำลังโหลดข้อมูล..</div>
+                </div>
+            </main>
+
+            <!-- ฝั่งขวา (Aside) -->
+            <aside class="col-md-4">
+                <div class="card border-0 shadow-sm bg-white sticky-top" style="top: 20px;">
+                    <div class="card-header bg-primary text-white fw-bold">
+                        📌 บทความที่บันทึก
+                    </div>
+                    <div class="card-body">
+
+                        <!-- กล่องเปล่าที่รอรับบทความที่บันทึกไว้จาก JavaScript -->
+                        <div id="savedList" class="list-group list-group-flush mb-3">
+                            <div class="text-muted small text-center p-3 border rounded bg-light">
+                                ยังไม่มีบทความที่บันทึกไว้</div>
+                        </div>
+
+                        <button id="btnClear"
+                            class="btn btn-outline-danger btn-sm w-100 fw-bold">ลบรายการทั้งหมด</button>
+                    </div>
+                </div>
+            </aside>
+        </div> <!-- ปิด div.row -->
+    </div> <!-- ปิด div.container -->
+
+    <footer class="bg-dark text-white text-center py-4 fixed-bottom">
+        <small>&copy; 2026 My Reading List. All rights reserved.</small>
+    </footer>
+
+    <script>
+        const url = "https://jsonplaceholder.typicode.com/posts?_limit=6";
+
+        // ประกาศตัวแปรสำหรับเก็บ Element ที่จะต้องไปจัดการบ่อย ๆ
+        let articleContainer = document.querySelector("#articleContainer")
+        let savedList = document.querySelector("#savedList")
+        let btnClear = document.querySelector("#btnClear")
+
+        const fetchArticle = async () => {
+            try{
+                const response = await fetch(url)
+                const articles = await response.json()
+
+                let html = articles.map(article => {
+                    let title = article.title
+                    let body = article.body.substring(0, 80)
+                    let article_id = article.id
+                    return `<div class="col-md-6 animate-fade-in">
+                            <div class="card h-100 shadow-sm border-0 bg-white">
+                                <div class="card-body d-flex flex-column">
+                                    <h6 class="fw-bold text-capitalize text-dark mb-2">${title}</h6>
+                                    <p class="small text-muted mb-3" style="line-height: 1.4;">${body} ...</p>
+                                    <button class="btn btn-outline-primary btn-sm mt-auto fw-bold" onclick="SaveArticle(${article_id}, '${title}')">
+                                        + บันทึกไว้อ่านทีหลัง
+                                    </button>
+                                </div>
+                            </div>
+                        </div>`
+                }).join("")
+
+                articleContainer.innerHTML = html
+            } catch(error){
+                articleContainer = "ไม่สามารถโหลดบทความได้"
+            }
+        }
+
+        fetchArticle()
+
+    function SaveArticle(id, title){
+        let reading_list = JSON.parse(localStorage.getItem("reading_list")) || []
+
+        let isExist = reading_list.find(item => item.id == id)
+        if(isExist){
+            alert("คุณบันทึกบทความนี้ไว้แล้ว")
+            return
+        }
+        reading_list.push({id:id, title:title})
+        localStorage.setItem("reading_list", JSON.stringify(reading_list))
+
+        renderSavedArticles()
+    }
+
+
+    function renderSavedArticles(){
+        let reading_list = JSON.parse(localStorage.getItem("reading_list")) || []
+
+        if(reading_list.length==0){
+            savedList.innerHTML = `<div class="text-muted small text-center p-3 border rounded bg-light">
+                                ยังไม่มีบทความที่บันทึกไว้</div>`
+            return
+        }
+        let html = reading_list.map(article => {
+                    let title = article.title
+                    let article_id = article.id
+                    return `<div class="list-group-item d-flex justify-content-between align-items-center p-2 animate-fade-in">
+                        <div class="small text-truncate text-capitalize text-dark" style="max-width: 80%;" title="${title}">
+                            📘 ${title}
+                        </div>
+                        <button class="btn btn-link text-danger p-0 text-decoration-none fw-bold" onclick="RemoveArticle(${article_id})">X</button>
+                    </div>`
+                }).join("")
+        savedList.innerHTML = html
+    }
+
+    renderSavedArticles()
+
+    function RemoveArticle(id){
+        let reading_list = JSON.parse(localStorage.getItem("reading_list")) || []
+
+        let new_list = reading_list.filter(item => item.id != id)
+        localStorage.setItem("reading_list", JSON.stringify(new_list))
+        renderSavedArticles()
+    }
+
+    btnClear.addEventListener("click", () =>{
+        if(confirm("ต้องการลบรายการที่บันทึกทั้งหมดใช่หรือไม่")){
+            localStorage.removeItem("reading_list")
+            renderSavedArticles()
+        }
+    })
+
+
+
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
